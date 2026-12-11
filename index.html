@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#ea580c">
+  <title>전국 맛집 지도</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="updater.js"></script>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="topbar">
+    <form id="sform" class="search" autocomplete="off">
+      <input id="area" type="search" placeholder="어디 맛집? 예) 대구 수성구, 경산 하양읍" enterkeyhint="search">
+      <button type="submit" class="sbtn" aria-label="찾기">🔍</button>
+      <button type="button" id="setBtn" class="sbtn" aria-label="설정">⚙️</button>
+    </form>
+    <div id="recent" class="recent"></div>
+    <div id="cats" class="chips"></div>
+    <div class="filters">
+      <select id="sort" aria-label="정렬">
+        <option value="acc">정확도순 (인기)</option><option value="dist">가까운 순 (📍 내 주변)</option>
+      </select>
+      <button type="button" id="nearBtn" class="fbtn">📍 내 주변</button>
+    </div>
+  </div>
+
+  <button type="button" id="redo" class="redo hide">🔄 이 지역에서 다시 찾기</button>
+
+  <section id="sheet" class="sheet">
+    <div class="handle" id="handle"><span class="bar"></span><div id="sumline">지역을 입력하거나 📍 내 주변을 눌러 주세요</div></div>
+    <div id="list" class="list"></div>
+  </section>
+
+  <section id="detail" class="detail hide"></section>
+  <section id="modal" class="modal hide"></section>
+  <div id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
