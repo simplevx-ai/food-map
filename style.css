@@ -1,4 +1,4 @@
-:root { --or: #ea580c; --or2: #f97316; --red: #dc2626; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --star: #f59e0b; }
+:root { --or: #c2410c; --or2: #f97316; --red: #dc2626; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --star: #f59e0b; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Pretendard', 'Malgun Gothic', -apple-system, system-ui, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
 #map { position: fixed; inset: 0; background: #e5e7eb; }

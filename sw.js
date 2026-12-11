@@ -1,5 +1,5 @@
 // 앱 화면 파일만 폰에 저장한다. 카카오 지도·장소 정보는 저장하지 않는다(다른 주소라 아래에서 건너뜀).
-const CACHE = 'food-map-v1.1.2';
+const CACHE = 'food-map-v1.1.3';
 const FILES = ['./', 'index.html', 'updater.js', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

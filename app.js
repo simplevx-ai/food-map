@@ -1,7 +1,7 @@
 // 전국 맛집 지도 (카카오 무료판) — 고른 지역의 맛집을 카카오맵에서 그때그때 찾아 표시.
 // 카카오는 별점을 넘겨주지 않으므로, 가게마다 [카카오맵]·[네이버 지도] 버튼으로 별점·리뷰를 바로 확인한다.
 // 카카오 약관: 장소 검색 결과는 실시간으로만 쓰고 따로 모아 저장하지 않는다. 저장하는 것은 이 폰의 설정·최근 지역뿐.
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { key: 'fm-kakao-key', prefs: 'fm-prefs', recent: 'fm-recent' };
