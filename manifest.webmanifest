@@ -1,8 +1,8 @@
 {
   "id": "./?app=food-map",
-  "name": "전국 맛집 지도",
-  "short_name": "맛집 지도",
-  "description": "카카오맵으로 지역별 맛집을 찾고 카카오·네이버 별점으로 바로 확인",
+  "name": "전국 방송 맛집 지도",
+  "short_name": "방송 맛집",
+  "description": "TV 예능·맛집 유튜브에 나온 가게를 지도로 (키 필요 없음)",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
