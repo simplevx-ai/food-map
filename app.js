@@ -1,7 +1,7 @@
 // 전국 방송 맛집 지도 v1.3.1 — 카카오 없이 동작 (키 필요 없음)
 // 지도: 오픈스트리트맵(Leaflet) · 가게 목록·위치: tv.js (방송·유튜브에 나온 가게를 미리 모아 위치까지 넣어 둔 것)
 // 저장하는 것은 이 폰의 설정·최근 검색어뿐.
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { prefs: 'fm-prefs3', recent: 'fm-recent', my: 'fm-my' };
@@ -360,12 +360,39 @@ function drawCats() {
     .concat(Object.keys(SHOWS).filter((s) => cnt[s]).map((s) => [s, `${showOf(s).short} ${cnt[s]}`]));
   if (!opts.some(([k]) => k === P.show)) P.show = 'all';
   $('#cats').innerHTML = opts.map(([k, l]) => `<button type="button" class="${P.show === k ? 'on' : ''}" data-s="${k}">${l}</button>`).join('');
+  const on = $('#cats button.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+  updArrows();
   $('#cats').querySelectorAll('button').forEach((b) => (b.onclick = () => {
+    if (chipDragged) return;
     P.show = b.dataset.s; if (P.show !== 'shared') saveP(); drawCats();
     if (P.show === 'my' || P.show === 'shared') { $('#area').value = ''; search({ q: '' }); return; }
     search(lastQ.bounds ? { bounds: map.getBounds() } : lastQ);
   }));
 }
+// 칩 줄 옆으로 넘기기 — 폰은 손가락으로 밀기, PC는 마우스로 끌기·휠, 어디서나 ◀ ▶
+let chipDragged = false;
+function updArrows() {
+  const c = $('#cats'), w = c.parentElement;
+  w.querySelector('.carr.l').classList.toggle('show', c.scrollLeft > 4);
+  w.querySelector('.carr.r').classList.toggle('show', c.scrollLeft + c.clientWidth < c.scrollWidth - 4);
+}
+(function chipScroll() {
+  const c = $('#cats'), w = c.parentElement;
+  w.querySelector('.carr.l').onclick = () => c.scrollBy({ left: -c.clientWidth * 0.7, behavior: 'smooth' });
+  w.querySelector('.carr.r').onclick = () => c.scrollBy({ left: c.clientWidth * 0.7, behavior: 'smooth' });
+  c.addEventListener('scroll', updArrows, { passive: true });
+  window.addEventListener('resize', updArrows);
+  c.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { c.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  let x0 = 0, s0 = 0, down = false;
+  c.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; chipDragged = false; x0 = e.clientX; s0 = c.scrollLeft; });
+  window.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dx = e.clientX - x0;
+    if (Math.abs(dx) > 5) { chipDragged = true; c.classList.add('drag'); }
+    if (chipDragged) c.scrollLeft = s0 - dx;
+  });
+  window.addEventListener('pointerup', () => { if (!down) return; down = false; c.classList.remove('drag'); setTimeout(() => { chipDragged = false; }, 0); });
+})();
 function locate(then) {
   if (!navigator.geolocation) { toast('이 브라우저는 위치를 지원하지 않아요'); return; }
   toast('📍 내 위치 확인 중…');
