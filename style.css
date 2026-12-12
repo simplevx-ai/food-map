@@ -135,3 +135,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Pretendard
 .carr.l { left: 0; background: linear-gradient(90deg, rgba(255,255,255,.97) 55%, rgba(255,255,255,0)); border-radius: 999px 0 0 999px; text-align: left; padding-left: 6px; }
 .carr.r { right: 0; background: linear-gradient(270deg, rgba(255,255,255,.97) 55%, rgba(255,255,255,0)); border-radius: 0 999px 999px 0; text-align: right; padding-right: 6px; }
 .carr.show { display: block; }
+/* v1.4.2 묶음 동그라미: 근처 가게 수 */
+.clu { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(234,88,12,.92); color: #fff; font-weight: 900; font-size: 13px; border: 3px solid rgba(255,255,255,.95); box-shadow: 0 0 0 4px rgba(234,88,12,.28), 0 2px 6px rgba(0,0,0,.3); font-family: 'Malgun Gothic', sans-serif; cursor: pointer; }
+.clu.top { background: rgba(220,38,38,.93); box-shadow: 0 0 0 4px rgba(220,38,38,.28), 0 2px 6px rgba(0,0,0,.3); }

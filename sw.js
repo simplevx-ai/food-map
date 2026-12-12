@@ -1,5 +1,5 @@
 // 앱 화면 파일과 방송 맛집 목록(tv.js)을 폰에 저장한다. 지도 그림(오픈스트리트맵)은 다른 주소라 저장하지 않는다.
-const CACHE = 'food-map-v1.4.1';
+const CACHE = 'food-map-v1.4.2';
 const FILES = ['./', 'index.html', 'updater.js', 'style.css', 'lib/leaflet.css', 'lib/leaflet.js', 'tv.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {

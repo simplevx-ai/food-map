@@ -1,7 +1,7 @@
 // 전국 방송 맛집 지도 v1.3.1 — 카카오 없이 동작 (키 필요 없음)
 // 지도: 오픈스트리트맵(Leaflet) · 가게 목록·위치: tv.js (방송·유튜브에 나온 가게를 미리 모아 위치까지 넣어 둔 것)
 // 저장하는 것은 이 폰의 설정·최근 검색어뿐.
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { prefs: 'fm-prefs3', recent: 'fm-recent', my: 'fm-my' };
@@ -141,26 +141,62 @@ function initMap() {
   map.on('dragend', showRedo); // 손으로 끌었을 때
   map.on('zoomend', () => { if (Date.now() - autoT > 2500) showRedo(); }); // 손으로 확대·축소했을 때
   map.on('click', () => { closeDetail(); $('#sheet').classList.remove('open'); });
+  map.on('moveend', () => drawPins());
 }
 function fitTo(list) {
   const pts = list.filter((p) => p.has).map((p) => [p.y, p.x]);
   if (me && lastQ.near) pts.push([me.y, me.x]);
   if (!pts.length) return;
   auto();
-  if (pts.length === 1) map.setView(pts[0], 15); else map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+  if (pts.length === 1) map.setView(pts[0], 15, { animate: false }); else map.fitBounds(pts, { padding: [40, 40], maxZoom: 15, animate: false });
 }
 function pinIcon(p, k, sel) {
   const n = p.shows.length;
   const c = n >= 2 ? '#dc2626' : showOf(p.shows[0]).c;
-  return L.divIcon({ className: '', iconSize: null, html: `<div class="pin${sel ? ' sel' : ''}" style="background:${c}">${k + 1}${n >= 2 ? `<small> 📺${n}</small>` : ''}</div>` });
+  // 순위는 99위까지만 숫자로(큰 숫자는 묶음 수처럼 보여서), 그 뒤는 방송 이름
+  const lab = k < 99 ? (k + 1) + '위' : esc(showOf(p.shows[0]).short);
+  return L.divIcon({ className: '', iconSize: null, html: `<div class="pin${sel ? ' sel' : ''}" style="background:${c}">${lab}${n >= 2 ? `<small> 📺${n}</small>` : ''}</div>` });
+}
+// 지도 핀: 결과 전부를 그림. 화면에서 가까운 가게끼리는 숫자 동그라미로 묶고, 누르면 확대
+const CELL = 76; // 묶는 칸 크기(화면 점)
+function clusterIcon(n, top) {
+  const sz = n >= 1000 ? 54 : n >= 100 ? 46 : n >= 10 ? 38 : 32;
+  return L.divIcon({ className: '', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], html: `<div class="clu${top ? ' top' : ''}" style="width:${sz}px;height:${sz}px">${n}</div>` });
 }
 function drawPins() {
   layer.clearLayers(); markers = [];
-  results.slice(0, 150).forEach((p, k) => {
-    if (!p.has) return;
-    const m = L.marker([p.y, p.x], { icon: pinIcon(p, k), zIndexOffset: 1000 - k, keyboard: false }).addTo(layer);
-    m.on('click', (e) => { L.DomEvent.stopPropagation(e); openDetail(k); });
-    markers[k] = m;
+  if (!map) return;
+  const z = map.getZoom(), b = map.getBounds().pad(0.25);
+  const cells = new Map();
+  results.forEach((p, k) => {
+    if (!p.has || !b.contains([p.y, p.x])) return;
+    const pt = map.project([p.y, p.x], z);
+    const key = z >= 17 ? 'k' + k : Math.floor(pt.x / CELL) + ',' + Math.floor(pt.y / CELL);
+    let c = cells.get(key); if (!c) { c = { ks: [] }; cells.set(key, c); }
+    c.ks.push(k);
+  });
+  cells.forEach((c) => {
+    if (c.ks.length === 1 || c.ks.includes(selK) && c.ks.length <= 3) {
+      c.ks.forEach((k) => {
+        const p = results[k];
+        const m = L.marker([p.y, p.x], { icon: pinIcon(p, k, k === selK), zIndexOffset: (k === selK ? 20000 : 10000) - Math.min(k, 9999), keyboard: false }).addTo(layer);
+        m.on('click', (e) => { L.DomEvent.stopPropagation(e); openDetail(k); });
+        markers[k] = m;
+      });
+      return;
+    }
+    let y = 0, x = 0, top = false;
+    c.ks.forEach((k) => { y += results[k].y; x += results[k].x; if (results[k].shows.length >= 2) top = true; });
+    const n = c.ks.length;
+    const m = L.marker([y / n, x / n], { icon: clusterIcon(n, top), zIndexOffset: n, keyboard: false }).addTo(layer);
+    m.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      const pts = c.ks.map((k) => [results[k].y, results[k].x]);
+      const bb = L.latLngBounds(pts);
+      const tz = Math.min(18, Math.max(z + 1, Math.min(z + 3, map.getBoundsZoom(bb, false, L.point(100, 100)))));
+      auto();
+      map.setView(bb.getCenter(), tz, { animate: false });
+    });
   });
 }
 
@@ -192,7 +228,7 @@ function search(opt = {}) {
   results = sortList(list);
   lastQ.place = place;
   drawPins(); drawList();
-  if (!lastQ.bounds) fitTo(results.slice(0, 150));
+  if (!lastQ.bounds) fitTo(results);
 }
 
 function sortName() { return lastQ.near || (P.sort === 'dist' && me) ? '가까운 순' : P.sort === 'new' ? '최신 방송순' : '방송 많이 나온 순'; }
@@ -256,7 +292,7 @@ function renderList() {
   $('#list').innerHTML = results.length
     ? results.slice(0, shown).map(itemHTML).join('') +
       (results.length > shown ? `<button class="btn block" id="more">더 보기 (${results.length - shown}곳 더)</button>` : '') +
-      `<div class="attr">${P.show === 'my' ? '가게를 누르고 ❤️ 내 지도에 담기로 더 넣을 수 있어요<br>' : ''}${results.length > 150 ? '지도에는 위에서부터 150곳까지 표시해요<br>' : ''}가게 목록은 방송·유튜브 공개 정보에서 모았어요. 문을 닫았거나 옮겼을 수 있어요.</div>`
+      `<div class="attr">${P.show === 'my' ? '가게를 누르고 ❤️ 내 지도에 담기로 더 넣을 수 있어요<br>' : ''}${results.length > 1 ? '지도의 숫자 동그라미는 그 근처 가게 수예요. 누르면 크게 보여요<br>' : ''}가게 목록은 방송·유튜브 공개 정보에서 모았어요. 문을 닫았거나 옮겼을 수 있어요.</div>`
     : P.show === 'my' ? `<div class="empty">“${esc(MY.cur)}” 지도가 비어 있어요.<br>가게를 누른 뒤 <b>🤍 내 지도에 담기</b>로 나만의 맛집 지도를 만들고, 🔗 공유로 친구에게 보내 보세요.<br>예: 대구 노포 지도 · 혼밥 지도 · 데이트 코스 · 주차 편한 집</div>`
     : `<div class="empty">${esc(lastQ.place)}에서 방송에 나온 가게를 못 찾았어요.<br>· 더 넓은 지역으로 찾아 보세요 (예: “수성구” → “대구”)<br>· 위의 방송 칩을 “📺 전체”로 바꿔 보세요</div>`;
   $('#list').querySelectorAll('.item').forEach((d) => (d.onclick = () => openDetail(+d.dataset.k)));
@@ -270,7 +306,7 @@ function openDetail(k) {
   const p = results[k]; if (!p) return;
   if (markers[selK]) markers[selK].setIcon(pinIcon(results[selK], selK));
   selK = k;
-  if (markers[k]) { markers[k].setIcon(pinIcon(p, k, true)); auto(); map.setView([p.y, p.x], Math.max(map.getZoom(), 15)); }
+  if (p.has) { auto(); map.setView([p.y, p.x], Math.max(map.getZoom(), 15)); drawPins(); }
   const area = p.a.split(' ').slice(0, 3).join(' ');
   const nv = 'https://map.naver.com/p/search/' + encodeURIComponent(p.n + ' ' + area);
   const route = p.has ? `https://www.google.com/maps/dir/?api=1&destination=${p.y},${p.x}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.n + ' ' + p.a);
