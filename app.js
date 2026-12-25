@@ -1,7 +1,7 @@
 // 전국 방송 맛집 지도 v1.3.1 — 카카오 없이 동작 (키 필요 없음)
 // 지도: 오픈스트리트맵(Leaflet) · 가게 목록·위치: tv.js (방송·유튜브에 나온 가게를 미리 모아 위치까지 넣어 둔 것)
 // 저장하는 것은 이 폰의 설정·최근 검색어뿐.
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.4.3';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { prefs: 'fm-prefs3', recent: 'fm-recent', my: 'fm-my' };
