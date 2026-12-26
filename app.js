@@ -1,7 +1,7 @@
 // 전국 방송 맛집 지도 v1.3.1 — 카카오 없이 동작 (키 필요 없음)
 // 지도: 오픈스트리트맵(Leaflet) · 가게 목록·위치: tv.js (방송·유튜브에 나온 가게를 미리 모아 위치까지 넣어 둔 것)
 // 저장하는 것은 이 폰의 설정·최근 검색어뿐.
-const APP_VERSION = '1.4.3';
+const APP_VERSION = '1.4.4';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { prefs: 'fm-prefs3', recent: 'fm-recent', my: 'fm-my' };
@@ -41,7 +41,7 @@ const AGES = {
 const showOf = (s) => SHOWS[s] || { label: s, short: s, c: '#475569' };
 
 function jget(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
-const jset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('폰 저장 공간이 꽉 차서 저장하지 못했어요'); } };
 let P = Object.assign({ show: 'all', sort: 'multi', theme: '' }, jget(LS.prefs, {}));
 const saveP = () => jset(LS.prefs, P);
 
@@ -209,7 +209,9 @@ function sortList(list) {
   if (P.sort === 'new') return list.sort((a, b) => byDate(a, b) || b.shows.length - a.shows.length);
   return list.sort((a, b) => b.shows.length - a.shows.length || b.e.length - a.e.length || byDate(a, b));
 }
+let findNo = 0; // 찾기를 할 때마다 1씩 — 늦게 잡힌 내 위치가 그사이 새로 찾은 화면을 덮어쓰지 않게
 function search(opt = {}) {
+  findNo++;
   closeDetail(); $('#redo').classList.add('hide');
   lastQ = Object.assign({ q: '' }, opt);
   let list = PL.filter((p) => showOk(p) && themeOk(p));
@@ -457,6 +459,7 @@ function drawThemes() {
   $('#theme').value = P.theme || '';
 }
 $('#theme').onchange = () => { P.theme = $('#theme').value; saveP(); search(lastQ.bounds ? { bounds: map.getBounds() } : lastQ); };
-$('#nearBtn').onclick = () => locate(() => { $('#area').value = ''; search({ near: true }); });
+$('#nearBtn').onclick = () => { const no = findNo; locate(() => { if (no !== findNo) return; $('#area').value = ''; search({ near: true }); }); };
 
 initMap(); drawCats(); drawThemes(); drawRecent(); search({ q: '' });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); // 인터넷이 느리거나 끊겨도 저장본으로 열리게
